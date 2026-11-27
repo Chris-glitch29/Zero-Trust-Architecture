@@ -40,3 +40,11 @@ This lab intentionally triggers interception over HTTP (`port 8080`) to prevent 
 
 ### Mapped IP + MAC Tuple & Session Log
 ![Mapped IP and Log](screenshots/log.png)
+
+## Screenshots
+
+### Portal Access Confirmation
+![Portal Access](screenshots/Access.png)
+
+### Mapped IP + MAC Tuple & Session Log
+![Mapped IP and Log](screenshots/Logs.png)
