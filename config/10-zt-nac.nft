@@ -1,0 +1,1 @@
+ip saddr . ether saddr @zt_trusted accept

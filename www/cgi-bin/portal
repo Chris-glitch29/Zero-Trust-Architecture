@@ -1,0 +1,39 @@
+#!/bin/sh
+export PATH=/usr/sbin:/usr/bin:/sbin:/bin
+printf "Content-Type: text/html\r\n\r\n"
+
+CLIENT_IP=$(echo "$REMOTE_ADDR" | sed 's/^::ffff://')
+CLIENT_MAC=$(/sbin/ip neigh show "$CLIENT_IP" | awk '{for(i=1;i<=NF;i++) if($i=="lladdr") print $(i+1)}' | head -n1)
+TIMESTAMP=$(date "+%Y-%m-%d %H:%M:%S")
+ACCESS_TOKEN="ZeroTrust2026"
+
+if [ "$REQUEST_METHOD" = "POST" ] && [ -n "$CONTENT_LENGTH" ]; then
+    POST_DATA=$(dd bs=1 count="$CONTENT_LENGTH" 2>/dev/null)
+    TOKEN=$(echo "$POST_DATA" | sed -n 's/^.*token=\([^&]*\).*$/\1/p')
+    if [ "$TOKEN" = "$ACCESS_TOKEN" ] && [ -n "$CLIENT_MAC" ]; then
+        /usr/sbin/nft add element inet fw4 zt_trusted { $CLIENT_IP . $CLIENT_MAC } 2>/tmp/nft_err.log
+        echo "[$TIMESTAMP] GRANTED IP=$CLIENT_IP MAC=$CLIENT_MAC" >> /var/log/zt_nac.log
+        echo "<html><body style='background:#111;color:#4ade80;font-family:sans-serif;text-align:center;padding-top:15%'><h2>Authenticated</h2><p>Bound IP: <b>$CLIENT_IP</b> | MAC: <b>$CLIENT_MAC</b></p><p>Outbound WAN access unlocked for 1 hour.</p></body></html>"
+        exit 0
+    else
+        echo "[$TIMESTAMP] DENIED IP=$CLIENT_IP MAC=${CLIENT_MAC:-UNKNOWN}" >> /var/log/zt_nac.log
+        echo "<html><body style='background:#111;color:#f87171;font-family:sans-serif;text-align:center;padding-top:15%'><h2>Authentication Failed</h2><p>IP: $CLIENT_IP | MAC: ${CLIENT_MAC:-UNKNOWN}</p><a href='/cgi-bin/portal' style='color:#fff'>Try Again</a></body></html>"
+        exit 0
+    fi
+fi
+
+cat << HTML
+<!DOCTYPE html>
+<html>
+<head><title>Zero Trust Gateway</title>
+<style>body{font-family:sans-serif;background:#111;color:#eee;display:flex;justify-content:center;align-items:center;height:100vh;margin:0}
+.box{background:#1e1e1e;padding:2rem;border-radius:8px;border:1px solid #333;width:340px;text-align:center}
+.meta{font-size:12px;color:#9ca3af;margin-bottom:12px}
+input{width:90%;padding:10px;margin:10px 0;border-radius:4px;border:1px solid #444;background:#222;color:#fff}
+button{width:97%;padding:10px;background:#0070f3;color:#fff;border:none;border:0;border-radius:4px;cursor:pointer;font-weight:bold}</style>
+</head>
+<body><div class="box"><h2>ZT-NAC Gateway</h2><p>Device Quarantined</p>
+<div class="meta">IP: $CLIENT_IP | MAC: ${CLIENT_MAC:-Detecting...}</div>
+<form method="POST" action="/cgi-bin/portal"><input type="password" name="token" placeholder="Access Token" required>
+<button type="submit">Verify & Connect</button></form></div></body></html>
+HTML

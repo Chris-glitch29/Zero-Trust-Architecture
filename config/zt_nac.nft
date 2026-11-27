@@ -1,0 +1,10 @@
+set zt_trusted {
+    type ipv4_addr . ether_addr
+    flags timeout
+    timeout 1h
+}
+
+chain zt_prerouting {
+    type nat hook prerouting priority dstnat - 5; policy accept;
+    iifname "eth1" ip saddr . ether saddr != @zt_trusted tcp dport 80 redirect to :8080
+}
