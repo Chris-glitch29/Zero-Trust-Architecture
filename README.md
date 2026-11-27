@@ -32,3 +32,11 @@ v
 This lab intentionally triggers interception over HTTP (`port 8080`) to prevent browser certificate warnings during captive portal redirection. For production deployments:
 1. Install `uhttpd-mod-tls` and `px5g-mbedtls` to terminate TLS on `0.0.0.0:8443`.
 2. Deploy an internal PKI certificate (or Let's Encrypt certificate via DNS-01 challenge) and advertise the HTTPS portal URI natively via **RFC 8910 (DHCP Captive-Portal Option 114)**.
+
+## Screenshots
+
+### Portal Access Confirmation
+![Portal Access](screenshots/acess.png)
+
+### Mapped IP + MAC Tuple & Session Log
+![Mapped IP and Log](screenshots/log.png)
